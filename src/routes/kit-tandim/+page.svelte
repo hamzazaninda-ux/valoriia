@@ -51,6 +51,15 @@
 		}
 	});
 
+	// Enforce clean Moroccan phone digits starting with 212 (no '+')
+	function formatPhoneDigitsOnly(raw: string): string {
+		let digits = String(raw || '').replace(/\D/g, '');
+		if (digits.startsWith('00212')) digits = digits.slice(2);
+		else if (digits.startsWith('0')) digits = '212' + digits.slice(1);
+		else if (digits && !digits.startsWith('212')) digits = '212' + digits;
+		return digits;
+	}
+
 	// Triggered upon clicking "تأكيد الطلب": Save in memory & open Upsell Modal immediately WITHOUT dispatching to Google Sheets yet!
 	function handleOrderPending(orderInfo: {
 		fullName: string;
@@ -61,6 +70,7 @@
 		const orderId = 'ORD-' + Math.floor(100000 + Math.random() * 900000);
 		pendingOrderData = {
 			...orderInfo,
+			phone: formatPhoneDigitsOnly(orderInfo.phone),
 			orderId
 		};
 		showUpsellModal = true;
@@ -70,16 +80,18 @@
 	async function handleAcceptUpsell() {
 		if (!pendingOrderData || isSubmitting) return;
 
-		const basePrice = Number(pendingOrderData.selectedTier.price || 199);
-		const finalPrice = basePrice + 29;
+		const basePrice = Math.round(Number(pendingOrderData.selectedTier.price || 199));
+		const finalPrice = Math.round(basePrice + 29);
+		const isTwo = pendingOrderData.quantity === 2;
 		const baseTitle =
 			pendingOrderData.selectedTier.title ||
-			(pendingOrderData.quantity === 2
+			(isTwo
 				? 'قطعتان + رشاشان هدية مجانية 🎁'
 				: 'قطعة واحدة + رشاش هدية مجانية 🎁');
 		const finalProductTitle = `${baseTitle} + سدادة وفلتر مصرف الأرضية (29 درهم)`;
+		const skuCode = isTwo ? 'KIT-2PC-2GIFT + DRAIN-FILTER' : 'KIT-1PC-GIFT + DRAIN-FILTER';
 
-		await finalizeAndSendOrder(finalProductTitle, finalPrice, true);
+		await finalizeAndSendOrder(finalProductTitle, finalPrice, true, skuCode);
 	}
 
 	// Upsell Declined (Base Order Only) -> ONE Single Consolidated Order sent to Google Sheets
@@ -87,22 +99,27 @@
 		if (!pendingOrderData || isSubmitting) return;
 		showUpsellModal = false;
 
-		const basePrice = Number(pendingOrderData.selectedTier.price || 199);
+		const basePrice = Math.round(Number(pendingOrderData.selectedTier.price || 199));
+		const isTwo = pendingOrderData.quantity === 2;
 		const baseTitle =
 			pendingOrderData.selectedTier.title ||
-			(pendingOrderData.quantity === 2
+			(isTwo
 				? 'قطعتان + رشاشان هدية مجانية 🎁'
 				: 'قطعة واحدة + رشاش هدية مجانية 🎁');
+		const skuCode = isTwo ? 'KIT-2PC-2GIFT' : 'KIT-1PC-GIFT';
 
-		await finalizeAndSendOrder(baseTitle, basePrice, false);
+		await finalizeAndSendOrder(baseTitle, basePrice, false, skuCode);
 	}
 
 	// ONE single consolidated dispatch to /api/order (Google Sheets & Git DB)
-	async function finalizeAndSendOrder(productTitle: string, totalPrice: number, hasUpsell: boolean) {
+	async function finalizeAndSendOrder(productTitle: string, totalPrice: number, hasUpsell: boolean, skuCode?: string) {
 		if (!pendingOrderData || isSubmitting) return;
 		isSubmitting = true;
 
-		const { orderId, fullName, phone, quantity } = pendingOrderData;
+		const { orderId, fullName, quantity } = pendingOrderData;
+		const phone = formatPhoneDigitsOnly(pendingOrderData.phone);
+		const intPrice = Math.round(Number(totalPrice));
+		const finalSku = skuCode || (quantity === 2 ? 'KIT-2PC-2GIFT' : 'KIT-1PC-GIFT');
 		const note = hasUpsell ? 'مع عرض السدادة (+29 درهم)' : '';
 
 		try {
@@ -113,7 +130,7 @@
 						content_id: 'kit-tandim',
 						content_type: 'product',
 						content_name: productTitle,
-						value: totalPrice,
+						value: intPrice,
 						currency: 'MAD'
 					}, {
 						event_id: orderId // Guarantees deduplication
@@ -123,7 +140,7 @@
 				if (typeof window !== 'undefined' && typeof (window as any).gtag === 'function') {
 					(window as any).gtag('event', 'conversion', {
 						send_to: 'AW-18405009405',
-						value: totalPrice,
+						value: intPrice,
 						currency: 'MAD',
 						transaction_id: orderId
 					});
@@ -143,11 +160,11 @@
 								'track',
 								'Purchase',
 								{
-									value: Number(totalPrice),
+									value: intPrice,
 									currency: 'MAD',
 									content_name: productTitle,
 									content_type: 'product',
-									content_ids: ['kit-tandim'],
+									content_ids: [finalSku],
 									num_items: quantity
 								},
 								{ eventID: orderId }
@@ -169,13 +186,14 @@
 					orderId,
 					fullName,
 					phone,
+					sku: finalSku,
 					product: productTitle,
 					bundle: productTitle,
 					productTitle,
 					selectedOfferTitle: productTitle,
-					price: totalPrice,
-					totalPrice,
-					total: totalPrice,
+					price: intPrice,
+					totalPrice: intPrice,
+					total: intPrice,
 					quantity,
 					note,
 					hasUpsell,
@@ -197,10 +215,11 @@
 					city: 'تأكيد هاتفي',
 					address: 'تأكيد هاتفي',
 					date: new Date().toLocaleDateString('ar-MA'),
-					price: totalPrice,
-					total: totalPrice,
+					price: intPrice,
+					total: intPrice,
 					productTitle,
 					offer: productTitle,
+					sku: finalSku,
 					quantity,
 					hasUpsell,
 					upsellPrice: hasUpsell ? 29 : 0
@@ -215,12 +234,12 @@
 
 			// 4. Wait 350ms buffer then redirect to thank-you page
 			await new Promise((resolve) => setTimeout(resolve, 350));
-			const thankYouUrl = `/thank-you?orderId=${encodeURIComponent(returnedOrderId)}${hasUpsell ? '&upsell=1' : ''}&total=${totalPrice}&name=${encodeURIComponent(fullName)}&phone=${encodeURIComponent(phone)}`;
+			const thankYouUrl = `/thank-you?orderId=${encodeURIComponent(returnedOrderId)}${hasUpsell ? '&upsell=1' : ''}&total=${intPrice}&name=${encodeURIComponent(fullName)}&phone=${encodeURIComponent(phone)}`;
 			window.location.href = thankYouUrl;
 		} catch (err) {
 			console.error('Finalize order error:', err);
 			showUpsellModal = false;
-			const thankYouUrl = `/thank-you?orderId=${encodeURIComponent(orderId)}${hasUpsell ? '&upsell=1' : ''}&total=${totalPrice}&name=${encodeURIComponent(fullName)}&phone=${encodeURIComponent(phone)}`;
+			const thankYouUrl = `/thank-you?orderId=${encodeURIComponent(orderId)}${hasUpsell ? '&upsell=1' : ''}&total=${intPrice}&name=${encodeURIComponent(fullName)}&phone=${encodeURIComponent(phone)}`;
 			window.location.href = thankYouUrl;
 		} finally {
 			isSubmitting = false;

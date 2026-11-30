@@ -36,8 +36,8 @@ export const POST: RequestHandler = async ({ request }) => {
 		).trim();
 
 		const quantity = Number(body.quantity !== undefined ? body.quantity : (body.qte !== undefined ? body.qte : 1)) || 1;
-		const rawPrice = body.totalPrice !== undefined ? body.totalPrice : (body.price !== undefined ? body.price : (body.total !== undefined ? body.total : 229));
-		const price = parseInt(String(rawPrice).replace(/[,.]\d+$/, ''), 10) || 229;
+		const rawPrice = body.totalPrice !== undefined ? body.totalPrice : (body.price !== undefined ? body.price : (body.total !== undefined ? body.total : 199));
+		const price = parseInt(String(rawPrice).replace(/[,.]\d+$/, ''), 10) || 199;
 
 		const product = String(body.product || body.productTitle || body.bundle || 'باك الحمام الذكي').trim();
 		const bundle = String(
@@ -70,7 +70,7 @@ export const POST: RequestHandler = async ({ request }) => {
 			bundle,
 			offer: bundle,
 			selectedOfferTitle: bundle,
-			sku: bundle,
+			sku: String(body.sku || bundle).trim(),
 			price,
 			total: price,
 			totalPrice: price,
