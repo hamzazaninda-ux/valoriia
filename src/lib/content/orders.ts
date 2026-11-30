@@ -58,10 +58,10 @@ export async function saveOrder(input: CreateOrderInput): Promise<StoredOrder> {
     input.product ||
     input.offer ||
     input.productTitle ||
-    'طلب من المتجر'
+    'طقم التنظيم المنزلي + هدية'
   ).trim();
 
-  const price = Number(input.totalPrice ?? input.price ?? 0);
+  const price = Number(input.totalPrice ?? input.price ?? 229);
   const qty = Number(input.quantity ?? input.qte ?? 1);
 
   const newOrder: StoredOrder = {
@@ -73,16 +73,13 @@ export async function saveOrder(input: CreateOrderInput): Promise<StoredOrder> {
     address: (input.address || input.city || 'يُحدد بعد التأكيد').trim(),
     product: productTitle,
     quantity: isNaN(qty) || qty <= 0 ? 1 : qty,
-    totalPrice: isNaN(price) || price <= 0 ? 0 : price,
+    totalPrice: isNaN(price) || price <= 0 ? 229 : price,
     status: 'جديد',
-    sku: input.sku || 'unknown',
+    sku: input.sku || 'kit-tandim',
     pageUrl: input.pageUrl || '',
     orderType: input.orderType || 'direct',
     items: input.items || '',
-    notes: input.notes || input.note || '',
-    offer: String(input.offer || '').trim(),
-    hasUpsell: Boolean(input.hasUpsell),
-    upsellPrice: Number(input.upsellPrice) || 0
+    notes: input.notes || ''
   };
 
   const updatedList = [newOrder, ...currentOrders];
@@ -188,7 +185,7 @@ export async function updateOrderUpsell(
   }
 
   const existing = currentOrders[index];
-  const newTotal = totalAmount !== undefined ? Number(totalAmount) : (Number(existing.totalPrice || 0) + Number(upsellPrice || 0));
+  const newTotal = totalAmount !== undefined ? Number(totalAmount) : (Number(existing.totalPrice || 229) + Number(upsellPrice || 29));
   const newItems = existing.items ? existing.items + " + " + upsellItem : existing.product + " + " + upsellItem;
 
   const updatedOrder: StoredOrder = {
@@ -241,37 +238,15 @@ export async function deleteOrder(orderId: string): Promise<boolean> {
   }
 }
 
-/** Older orders have no hasUpsell flag; fall back to the note text. */
-function orderHasUpsell(o: StoredOrder): boolean {
-  return Boolean(o.hasUpsell) || o.orderType === 'upsell' || /العرض الإضافي|أبسيل/.test(o.notes || '');
-}
-
-function orderIsBundle(o: StoredOrder): boolean {
-  return /باك/.test(o.offer || o.product || '') || Number(o.quantity) > 1;
-}
-
-const pct = (part: number, whole: number) => (whole > 0 ? Math.round((part / whole) * 1000) / 10 : 0);
-
 export async function getOrderStats(): Promise<OrderStats> {
   const orders = await readOrders();
 
   let confirmedOrders = 0;
-  let shippingOrders = 0;
   let pendingOrders = 0;
   let deliveredOrders = 0;
   let cancelledOrders = 0;
   let totalRevenue = 0;
   let confirmedRevenue = 0;
-  let activeRevenue = 0;
-  let activeOrders = 0;
-  let upsellOrders = 0;
-  let upsellRevenue = 0;
-  let bundleOrders = 0;
-  let ordersToday = 0;
-  let revenueToday = 0;
-
-  const dayKey = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: 'Africa/Casablanca' });
-  const today = dayKey(new Date());
 
   for (const o of orders) {
     const price = Number(o.totalPrice) || 0;
@@ -284,49 +259,22 @@ export async function getOrderStats(): Promise<OrderStats> {
       deliveredOrders++;
       confirmedRevenue += price;
     } else if (o.status === 'جاري الشحن') {
-      shippingOrders++;
+      confirmedOrders++;
       confirmedRevenue += price;
     } else if (o.status === 'ملغي') {
       cancelledOrders++;
     } else {
       pendingOrders++;
     }
-
-    if (o.status !== 'ملغي') {
-      activeOrders++;
-      activeRevenue += price;
-      if (orderHasUpsell(o)) {
-        upsellOrders++;
-        upsellRevenue += Number(o.upsellPrice) || 0;
-      }
-      if (orderIsBundle(o)) bundleOrders++;
-    }
-
-    if (o.createdAt && dayKey(new Date(o.createdAt)) === today) {
-      ordersToday++;
-      revenueToday += price;
-    }
   }
-
-  const accepted = confirmedOrders + shippingOrders + deliveredOrders;
-  const decided = accepted + cancelledOrders;
 
   return {
     totalOrders: orders.length,
-    confirmedOrders: accepted,
+    confirmedOrders,
     pendingOrders,
     deliveredOrders,
     cancelledOrders,
     totalRevenue,
-    confirmedRevenue,
-    aov: activeOrders ? Math.round(activeRevenue / activeOrders) : 0,
-    upsellRate: pct(upsellOrders, activeOrders),
-    upsellOrders,
-    upsellRevenue,
-    bundleRate: pct(bundleOrders, activeOrders),
-    confirmationRate: decided ? pct(accepted, decided) : null,
-    deliveryRate: accepted ? pct(deliveredOrders, accepted) : null,
-    ordersToday,
-    revenueToday
+    confirmedRevenue
   };
 }
