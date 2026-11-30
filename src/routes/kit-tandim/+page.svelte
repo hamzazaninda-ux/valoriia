@@ -230,7 +230,7 @@
 
 
 	const HERO_IMAGE_URL =
-		'https://res.cloudinary.com/xqjngk8y/image/upload/v1793292638/Gemini_Generated_Image_ro2ak2ro2ak2ro2a.jpg';
+		'https://res.cloudinary.com/xqjngk8y/image/upload/v1796070531/%D8%A5%D8%B9%D9%84%D8%A7%D9%86_%D9%85%D9%86%D8%B8%D9%85_%D9%84%D9%84%D8%AD%D9%85%D8%A7%D9%85_%D8%A7%D9%84%D8%B0%D9%83%D9%8A.png';
 
 	const heroPreloadUrl = cloudinaryUrl(HERO_IMAGE_URL, 'f_auto,q_auto,w_720');
 	const heroPreloadSrcset = cloudinarySrcset(HERO_IMAGE_URL, [480, 720, 960]);

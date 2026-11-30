@@ -20,7 +20,7 @@
 	let order = $derived(version.order);
 
 	const HERO_IMAGE_URL =
-		'https://res.cloudinary.com/xqjngk8y/image/upload/v1793292638/Gemini_Generated_Image_ro2ak2ro2ak2ro2a.jpg';
+		'https://res.cloudinary.com/xqjngk8y/image/upload/v1796070531/%D8%A5%D8%B9%D9%84%D8%A7%D9%86_%D9%85%D9%86%D8%B8%D9%85_%D9%84%D9%84%D8%AD%D9%85%D8%A7%D9%85_%D8%A7%D9%84%D8%B0%D9%83%D9%8A.png';
 
 	const defaultOffers: ProductOffer[] = [
 		{
@@ -914,7 +914,7 @@
 		<!-- HERO IMAGE FIRST (PORTRAIT ASPECT RATIO 3:4) -->
 		<div class="w-full max-w-[335px] sm:max-w-lg mx-auto aspect-[3/4] overflow-hidden rounded-2xl shadow-md border border-stone-200/80 bg-white my-1.5 relative">
 			<img
-				src="https://res.cloudinary.com/xqjngk8y/image/upload/v1793292638/Gemini_Generated_Image_ro2ak2ro2ak2ro2a.jpg"
+				src="https://res.cloudinary.com/xqjngk8y/image/upload/v1796070531/%D8%A5%D8%B9%D9%84%D8%A7%D9%86_%D9%85%D9%86%D8%B8%D9%85_%D9%84%D9%84%D8%AD%D9%85%D8%A7%D9%85_%D8%A7%D9%84%D8%B0%D9%83%D9%8A.png"
 				alt="منظم الحمام الزاوي 4 رفوف + رشاش توربو مجاني"
 				loading="eager"
 				fetchpriority="high"

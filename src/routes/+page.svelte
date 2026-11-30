@@ -49,7 +49,7 @@
 			slug: 'kit-tandim',
 			title: 'باك الحمام الذكي + رشاش هدية',
 			subtitle: 'تنظيم شامل بدون ثقب الجدران + رشاش مضاعفة ضغط الماء هدية مجانية',
-			image: 'https://res.cloudinary.com/xqjngk8y/image/upload/v1793011034/Gemini_Generated_Image_ybqshcybqshcybqs.jpg',
+			image: 'https://res.cloudinary.com/xqjngk8y/image/upload/v1796070531/%D8%A5%D8%B9%D9%84%D8%A7%D9%86_%D9%85%D9%86%D8%B8%D9%85_%D9%84%D9%84%D8%AD%D9%85%D8%A7%D9%85_%D8%A7%D9%84%D8%B0%D9%83%D9%8A.png',
 			price: 229,
 			oldPrice: 299,
 			discount: null,
